@@ -21,6 +21,7 @@ enum class WidgetType(
     FAVORITES("お気に入り", 6, 4, 3, 1),
     MUSIC("音楽", 6, 2, 4, 2),
     WEATHER("天気", 2, 2, 2, 2),
+    SYSTEM("Android ウィジェット", 6, 2, 2, 1),
 }
 
 data class PlacedWidget(
@@ -30,6 +31,8 @@ data class PlacedWidget(
     val w: Int, val h: Int,
     /** 時計の見た目の番号（時計以外では使わない） */
     val style: Int = 0,
+    /** Android ウィジェットの ID（SYSTEM のときだけ使う） */
+    val extra: Int = 0,
 ) {
     fun overlaps(o: PlacedWidget) =
         x < o.x + o.w && o.x < x + w && y < o.y + o.h && o.y < y + h
@@ -223,6 +226,7 @@ class HomeStore(context: Context) {
             x = o.getInt("x"), y = o.getInt("y"),
             w = o.getInt("w"), h = o.getInt("h"),
             style = o.optInt("style", 0),
+            extra = o.optInt("extra", 0),
         )
     }
 
@@ -233,6 +237,7 @@ class HomeStore(context: Context) {
                     .put("id", it.id).put("type", it.type.name)
                     .put("x", it.x).put("y", it.y).put("w", it.w).put("h", it.h)
                     .put("style", it.style)
+                    .put("extra", it.extra)
             )
         }
     }

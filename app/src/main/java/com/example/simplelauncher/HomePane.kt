@@ -85,6 +85,7 @@ fun HomePane(
     onRename: (AppEntry) -> Unit,
     onOpenDrawer: () -> Unit,
     onOpenSettings: () -> Unit,
+    onPickSystemWidget: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -99,10 +100,33 @@ fun HomePane(
     }
     BackHandler(enabled = editing) { editing = false }
 
+    // 追加の手続きが済んだ Android ウィジェットを、今のページの空いた所に置く
+    LaunchedEffect(data.pendingWidget) {
+        val id = data.pendingWidget ?: return@LaunchedEffect
+        val page = pages.getOrNull(pager.currentPage) ?: pages.first()
+        val spot = if (page.locked) null else page.widgets.findSpot(WidgetType.SYSTEM, rows)
+        if (spot == null) {
+            Toast.makeText(context, "空きがありません", Toast.LENGTH_SHORT).show()
+            actions.deleteSystemWidget(id)
+        } else {
+            val placed = spot.copy(extra = id)
+            pages = pages.map { if (it.id == page.id) it.copy(widgets = it.widgets + placed) else it }
+            store.savePages(pages)
+        }
+        actions.consumePendingWidget()
+    }
+
     val now = rememberNow()
     val stats = rememberSystemStats()
 
-    fun savePages(next: List<HomePage>) { pages = next; store.savePages(next) }
+    fun savePages(next: List<HomePage>) {
+        // 消えた Android ウィジェットは、システム側の登録も外す
+        val before = pages.flatMap { it.widgets }.filter { it.type == WidgetType.SYSTEM }.map { it.extra }.toSet()
+        val after = next.flatMap { it.widgets }.filter { it.type == WidgetType.SYSTEM }.map { it.extra }.toSet()
+        (before - after).forEach(actions.deleteSystemWidget)
+        pages = next
+        store.savePages(next)
+    }
     fun updatePage(id: Long, f: (HomePage) -> HomePage) = savePages(pages.map { if (it.id == id) f(it) else it })
     fun toast(t: String) = Toast.makeText(context, t, Toast.LENGTH_SHORT).show()
 
@@ -156,6 +180,7 @@ fun HomePane(
                 },
                 onDockMode = actions.setDockMode,
                 onSettings = onOpenSettings,
+                onPickSystemWidget = onPickSystemWidget,
                 onDone = { editing = false },
             )
         }
@@ -231,6 +256,7 @@ private fun WidgetContent(
         WidgetType.STATS -> StatsCard(stats, m)
         WidgetType.MUSIC -> MusicCard(m)
         WidgetType.WEATHER -> WeatherCard(data.settings.city, m)
+        WidgetType.SYSTEM -> HostedWidget(w.extra, m)
         // 右手で操作しやすいよう、お気に入りは右寄せ
         WidgetType.FAVORITES -> Column(
             m.clipToBounds(),
@@ -405,6 +431,7 @@ private fun EditBar(
     onRemovePage: () -> Unit,
     onDockMode: (DockMode) -> Unit,
     onSettings: () -> Unit,
+    onPickSystemWidget: () -> Unit,
     onDone: () -> Unit,
 ) {
     var widgetMenu by remember { mutableStateOf(false) }
@@ -430,7 +457,8 @@ private fun EditBar(
                     AppMenu(
                         expanded = widgetMenu,
                         onDismiss = { widgetMenu = false },
-                        items = WidgetType.entries.map { t -> t.title to { onAddWidget(t) } },
+                        items = WidgetType.entries.filter { it != WidgetType.SYSTEM }.map { t -> t.title to { onAddWidget(t) } } +
+                            listOf<Pair<String, () -> Unit>>("Android ウィジェット…" to onPickSystemWidget),
                     )
                 }
             }

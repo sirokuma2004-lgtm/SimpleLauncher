@@ -82,9 +82,11 @@ fun LauncherScreen(
     var drawerOpen by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<AppEntry?>(null) }
     var settingsOpen by remember { mutableStateOf(false) }
+    var widgetPickerOpen by remember { mutableStateOf(false) }
     LaunchedEffect(homePressed) { drawerOpen = false; settingsOpen = false }
     BackHandler(enabled = drawerOpen) { drawerOpen = false }
     BackHandler(enabled = settingsOpen) { settingsOpen = false }
+    BackHandler(enabled = widgetPickerOpen) { widgetPickerOpen = false }
 
     Box(Modifier.fillMaxSize()) {
         WallpaperLayer(data.settings, data.wallpaperVersion)
@@ -97,6 +99,7 @@ fun LauncherScreen(
             onRename = { renaming = it },
             onOpenDrawer = { drawerOpen = true },
             onOpenSettings = { settingsOpen = true },
+            onPickSystemWidget = { widgetPickerOpen = true },
         )
         AnimatedVisibility(
             visible = drawerOpen,
@@ -116,6 +119,13 @@ fun LauncherScreen(
 
     if (settingsOpen) {
         SettingsPanel(data.settings, actions, onClose = { settingsOpen = false })
+    }
+
+    if (widgetPickerOpen) {
+        WidgetPicker(
+            onPick = { info -> widgetPickerOpen = false; actions.addSystemWidget(info) },
+            onClose = { widgetPickerOpen = false },
+        )
     }
 
     renaming?.let { app ->

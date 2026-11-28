@@ -11,6 +11,8 @@ data class LauncherData(
     val settings: LauncherSettings,
     /** 写真の壁紙を選び直すたびに増える */
     val wallpaperVersion: Int,
+    /** 置く準備ができた Android ウィジェットの ID */
+    val pendingWidget: Int?,
 ) {
     val byKey: Map<String, AppEntry> = apps.associateBy { it.key }
 
@@ -32,4 +34,7 @@ class LauncherActions(
     val toggleHidden: (AppEntry) -> Unit,
     val updateSettings: ((LauncherSettings) -> LauncherSettings) -> Unit,
     val pickWallpaper: () -> Unit,
+    val addSystemWidget: (android.appwidget.AppWidgetProviderInfo) -> Unit,
+    val consumePendingWidget: () -> Unit,
+    val deleteSystemWidget: (Int) -> Unit,
 )

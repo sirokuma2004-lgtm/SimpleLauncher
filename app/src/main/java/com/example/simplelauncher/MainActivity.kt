@@ -1,5 +1,8 @@
 package com.example.simplelauncher
 
+import android.appwidget.AppWidgetHost
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
@@ -36,6 +39,11 @@ class MainActivity : ComponentActivity() {
     private val hidden = mutableStateOf<Set<String>>(emptySet())
     private val settings = mutableStateOf(LauncherSettings())
     private val wallpaperVersion = mutableStateOf(0)
+    private val pendingWidget = mutableStateOf<Int?>(null)
+
+    private val widgetHost by lazy { AppWidgetHost(applicationContext, WIDGET_HOST_ID) }
+    private var addingId = -1
+    private var addingInfo: AppWidgetProviderInfo? = null
 
     /** 写真の壁紙を選ぶ。写真の選択画面を使うので、権限は要らない。 */
     private val wallpaperPicker = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -68,6 +76,9 @@ class MainActivity : ComponentActivity() {
                 store.saveHidden(next)
             },
             updateSettings = ::updateSettings,
+            addSystemWidget = ::addSystemWidget,
+            consumePendingWidget = { pendingWidget.value = null },
+            deleteSystemWidget = { id -> runCatching { widgetHost.deleteAppWidgetId(id) } },
             pickWallpaper = {
                 wallpaperPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             },
@@ -101,12 +112,15 @@ class MainActivity : ComponentActivity() {
             val base = LocalDensity.current
             val scheme = if (light) lightColorScheme(primary = Accent, surface = Card)
             else darkColorScheme(primary = Accent, surface = Card)
-            CompositionLocalProvider(LocalDensity provides Density(base.density, base.fontScale * s.textScale)) {
+            CompositionLocalProvider(
+                LocalDensity provides Density(base.density, base.fontScale * s.textScale),
+                LocalWidgetHost provides widgetHost,
+            ) {
             MaterialTheme(colorScheme = scheme) {
                 LauncherScreen(
                     data = LauncherData(
                         apps.value, favorites.value, dock.value, dockMode.value, labels.value, hidden.value,
-                        s, wallpaperVersion.value,
+                        s, wallpaperVersion.value, pendingWidget.value,
                     ),
                     homePressed = homePressed.value,
                     repo = repo,
@@ -129,6 +143,69 @@ class MainActivity : ComponentActivity() {
             // スクロール中にアイコンを作らずに済むよう、先に用意しておく
             withContext(Dispatchers.IO) { repo.preloadIcons(list) }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        runCatching { widgetHost.startListening() }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        runCatching { widgetHost.stopListening() }
+    }
+
+    /* ---- Android ウィジェットの追加：許可 → 設定画面 → 配置 ---- */
+
+    private fun addSystemWidget(info: AppWidgetProviderInfo) {
+        val id = widgetHost.allocateAppWidgetId()
+        addingId = id
+        addingInfo = info
+        if (AppWidgetManager.getInstance(this).bindAppWidgetIdIfAllowed(id, info.provider)) {
+            configureOrFinish()
+        } else {
+            val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND)
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider)
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, REQ_BIND)
+        }
+    }
+
+    private fun configureOrFinish() {
+        val info = addingInfo ?: return cancelAdd()
+        if (info.configure == null) return finishAdd()
+        try {
+            widgetHost.startAppWidgetConfigureActivityForResult(this, addingId, 0, REQ_CONFIGURE, null)
+        } catch (e: Exception) {
+            finishAdd()
+        }
+    }
+
+    private fun finishAdd() {
+        pendingWidget.value = addingId
+        addingInfo = null
+    }
+
+    private fun cancelAdd() {
+        if (addingId != -1) runCatching { widgetHost.deleteAppWidgetId(addingId) }
+        addingId = -1
+        addingInfo = null
+    }
+
+    @Deprecated("Activity Result API に置き換えられているが、ウィジェットの設定画面はこちらで受け取る")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        when (requestCode) {
+            REQ_BIND -> if (resultCode == RESULT_OK) configureOrFinish() else cancelAdd()
+            REQ_CONFIGURE -> if (resultCode == RESULT_OK) finishAdd() else cancelAdd()
+        }
+    }
+
+    private companion object {
+        const val REQ_BIND = 4101
+        const val REQ_CONFIGURE = 4102
     }
 
     private fun paletteOf(s: LauncherSettings) = if (s.theme == ThemeMode.LIGHT) LightPalette else DarkPalette
