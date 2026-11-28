@@ -51,8 +51,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -186,16 +184,15 @@ private fun AppDrawer(
     onClose: () -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
-    val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
-    val filtered = remember(data.apps, data.labels, query) {
+    // 隠したアプリは一覧に出さない。検索したときだけ出てくるので、そこから戻せる
+    val filtered = remember(data.apps, data.labels, data.hidden, query) {
         val q = query.trim()
-        if (q.isEmpty()) data.apps
+        if (q.isEmpty()) data.apps.filter { it.key !in data.hidden }
         else data.apps.filter {
             data.labelOf(it).contains(q, ignoreCase = true) || it.label.contains(q, ignoreCase = true)
         }
     }
-    LaunchedEffect(Unit) { focus.requestFocus() }
 
     // 一覧の一番上でさらに下へ引いたら閉じる。
     // スクロールと奪い合わないよう、スクロールが使い切れなかった分だけを数える。
@@ -263,7 +260,7 @@ private fun AppDrawer(
                     cursorBrush = SolidColor(Accent),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                     keyboardActions = KeyboardActions(onGo = { filtered.firstOrNull()?.let(onLaunch) }),
-                    modifier = Modifier.weight(1f).focusRequester(focus),
+                    modifier = Modifier.weight(1f),
                     decorationBox = { inner ->
                         Box {
                             if (query.isEmpty()) {
@@ -292,6 +289,7 @@ private fun AppDrawer(
                         label = data.labelOf(app),
                         isFavorite = app.key in data.favoriteKeys,
                         inDock = app.key in data.dock,
+                        hidden = app.key in data.hidden,
                         repo = repo,
                         actions = actions,
                         onLaunch = onLaunch,
@@ -312,6 +310,7 @@ private fun AppCell(
     label: String,
     isFavorite: Boolean,
     inDock: Boolean,
+    hidden: Boolean,
     repo: AppRepository,
     actions: LauncherActions,
     onLaunch: (AppEntry) -> Unit,
@@ -332,7 +331,7 @@ private fun AppCell(
             Spacer(Modifier.height(6.dp))
             Text(
                 label,
-                color = Fg.copy(alpha = 0.7f), fontFamily = Mono, fontSize = 9.sp,
+                color = Fg.copy(alpha = if (hidden) 0.3f else 0.7f), fontFamily = Mono, fontSize = 9.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 2.dp),
             )
@@ -344,6 +343,7 @@ private fun AppCell(
                 (if (isFavorite) "ホームから外す" else "ホームに追加") to { actions.toggleFavorite(app) },
                 (if (inDock) "ドックから外す" else "ドックに追加") to { actions.toggleDock(app) },
                 "表示名を変更" to { onRename(app) },
+                (if (hidden) "一覧に戻す" else "一覧から隠す") to { actions.toggleHidden(app) },
                 "アプリ情報" to { actions.appInfo(app) },
             ),
         )

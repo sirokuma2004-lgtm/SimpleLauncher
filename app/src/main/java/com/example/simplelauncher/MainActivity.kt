@@ -24,6 +24,7 @@ class MainActivity : ComponentActivity() {
     private val dock = mutableStateOf<List<String?>>(List(DOCK_SIZE) { null })
     private val dockMode = mutableStateOf(DockMode.ICON)
     private val labels = mutableStateOf<Map<String, String>>(emptyMap())
+    private val hidden = mutableStateOf<Set<String>>(emptySet())
 
     /** ホームボタンが押されるたびに増える。一覧や編集モードを閉じる合図に使う。 */
     private val homePressed = mutableStateOf(0)
@@ -36,6 +37,11 @@ class MainActivity : ComponentActivity() {
             toggleDock = ::toggleDock,
             rename = ::rename,
             setDockMode = { dockMode.value = it; store.saveDockMode(it) },
+            toggleHidden = { app ->
+                val next = if (app.key in hidden.value) hidden.value - app.key else hidden.value + app.key
+                hidden.value = next
+                store.saveHidden(next)
+            },
         )
     }
 
@@ -48,11 +54,12 @@ class MainActivity : ComponentActivity() {
         dock.value = store.loadDock()
         dockMode.value = store.loadDockMode()
         labels.value = store.loadLabels()
+        hidden.value = store.loadHidden()
 
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Accent, surface = Card)) {
                 LauncherScreen(
-                    data = LauncherData(apps.value, favorites.value, dock.value, dockMode.value, labels.value),
+                    data = LauncherData(apps.value, favorites.value, dock.value, dockMode.value, labels.value, hidden.value),
                     homePressed = homePressed.value,
                     repo = repo,
                     store = store,

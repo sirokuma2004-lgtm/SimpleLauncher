@@ -227,7 +227,13 @@ private fun WidgetContent(
         WidgetType.DATE -> DateCard(now, m)
         WidgetType.STORAGE -> DialCard(stats.storagePct.toString(), "disk", stats.storagePct, m)
         WidgetType.STATS -> StatsCard(stats, m)
-        WidgetType.FAVORITES -> Column(m.clipToBounds(), verticalArrangement = Arrangement.Bottom) {
+        WidgetType.MUSIC -> MusicCard(m)
+        // 右手で操作しやすいよう、お気に入りは右寄せ
+        WidgetType.FAVORITES -> Column(
+            m.clipToBounds(),
+            verticalArrangement = Arrangement.Bottom,
+            horizontalAlignment = Alignment.End,
+        ) {
             val favorites = data.favorites
             if (favorites.isEmpty()) Label("swipe up · hold an app · ホームに追加")
             favorites.forEach { app ->
@@ -269,9 +275,8 @@ private fun FavoriteRow(
                 )
                 .padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.End,
         ) {
-            Box(Modifier.size(7.dp).background(if (pressed || open) Accent else Color.Transparent, CircleShape))
-            Spacer(Modifier.width(10.dp))
             Text(
                 label.uppercase(Locale.getDefault()),
                 color = if (pressed || open) Fg else Fg.copy(alpha = 0.55f),
@@ -279,9 +284,14 @@ private fun FavoriteRow(
                 fontSize = if (pressed) 24.sp else 19.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
             )
+            Spacer(Modifier.width(10.dp))
+            Box(Modifier.size(7.dp).background(if (pressed || open) Accent else Color.Transparent, CircleShape))
         }
-        AppMenu(expanded = open, onDismiss = { open = false }, items = menu)
+        Box(Modifier.align(Alignment.TopEnd)) {
+            AppMenu(expanded = open, onDismiss = { open = false }, items = menu)
+        }
     }
 }
 

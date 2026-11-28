@@ -7,6 +7,7 @@ data class LauncherData(
     val dock: List<String?>,
     val dockMode: DockMode,
     val labels: Map<String, String>,
+    val hidden: Set<String>,
 ) {
     val byKey: Map<String, AppEntry> = apps.associateBy { it.key }
 
@@ -25,4 +26,5 @@ class LauncherActions(
     val toggleDock: (AppEntry) -> Unit,
     val rename: (AppEntry, String) -> Unit,
     val setDockMode: (DockMode) -> Unit,
+    val toggleHidden: (AppEntry) -> Unit,
 )

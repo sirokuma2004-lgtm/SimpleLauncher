@@ -19,6 +19,7 @@ enum class WidgetType(
     STORAGE("ストレージ", 2, 2, 2, 2),
     STATS("システム", 6, 2, 4, 2),
     FAVORITES("お気に入り", 6, 4, 3, 1),
+    MUSIC("音楽", 6, 2, 4, 2),
 }
 
 data class PlacedWidget(
@@ -71,6 +72,7 @@ enum class PageTemplate(val title: String, val widgets: List<PlacedWidget>) {
             PlacedWidget(103, WidgetType.DATE, 0, 7, 2, 2),
             PlacedWidget(104, WidgetType.BATTERY, 2, 7, 2, 2),
             PlacedWidget(105, WidgetType.STORAGE, 4, 7, 2, 2),
+            PlacedWidget(106, WidgetType.MUSIC, 0, 9, 6, 2),
         ),
     ),
     FOCUS(
@@ -161,6 +163,15 @@ class HomeStore(context: Context) {
         prefs.edit().putString(KEY_DOCK_MODE, mode.name).apply()
     }
 
+    /* ---- 隠したアプリ ---- */
+
+    fun loadHidden(): Set<String> =
+        prefs.getString(KEY_HIDDEN, "")!!.split("\n").filter { it.isNotBlank() }.toSet()
+
+    fun saveHidden(keys: Set<String>) {
+        prefs.edit().putString(KEY_HIDDEN, keys.joinToString("\n")).apply()
+    }
+
     /* ---- 表示名 ---- */
 
     fun loadLabels(): Map<String, String> = runCatching {
@@ -200,5 +211,6 @@ class HomeStore(context: Context) {
         const val KEY_DOCK = "dock"
         const val KEY_DOCK_MODE = "dock_mode"
         const val KEY_LABELS = "labels"
+        const val KEY_HIDDEN = "hidden"
     }
 }
