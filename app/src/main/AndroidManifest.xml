@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- 天気の取得 -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- Android 11+ でインストール済みアプリ一覧を取得するため -->
     <queries>
         <intent>

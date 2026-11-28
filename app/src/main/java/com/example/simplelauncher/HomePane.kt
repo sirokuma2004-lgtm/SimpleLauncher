@@ -230,6 +230,7 @@ private fun WidgetContent(
         WidgetType.STORAGE -> DialCard(stats.storagePct.toString(), "disk", stats.storagePct, m)
         WidgetType.STATS -> StatsCard(stats, m)
         WidgetType.MUSIC -> MusicCard(m)
+        WidgetType.WEATHER -> WeatherCard(data.settings.city, m)
         // 右手で操作しやすいよう、お気に入りは右寄せ
         WidgetType.FAVORITES -> Column(
             m.clipToBounds(),

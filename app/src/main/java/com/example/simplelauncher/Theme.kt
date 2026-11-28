@@ -54,6 +54,8 @@ data class LauncherSettings(
     val wallpaperDim: Float = 0.35f,
     /** アイコンパックのパッケージ名。null なら各アプリのアイコン */
     val iconPack: String? = null,
+    /** 天気を出す都市 */
+    val city: City? = null,
 )
 
 val TEXT_SCALES = listOf(0.85f to "S", 1f to "M", 1.15f to "L", 1.3f to "XL")

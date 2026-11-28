@@ -20,6 +20,7 @@ enum class WidgetType(
     STATS("システム", 6, 2, 4, 2),
     FAVORITES("お気に入り", 6, 4, 3, 1),
     MUSIC("音楽", 6, 2, 4, 2),
+    WEATHER("天気", 2, 2, 2, 2),
 }
 
 data class PlacedWidget(
@@ -174,6 +175,9 @@ class HomeStore(context: Context) {
             wallpaperGray = o.optBoolean("wallpaperGray", true),
             wallpaperDim = o.optDouble("wallpaperDim", 0.35).toFloat(),
             iconPack = o.optString("iconPack").takeIf { it.isNotEmpty() },
+            city = o.optJSONObject("city")?.let {
+                City(it.getString("name"), it.optString("detail"), it.getDouble("lat"), it.getDouble("lon"))
+            },
         )
     }.getOrDefault(LauncherSettings())
 
@@ -185,6 +189,9 @@ class HomeStore(context: Context) {
             .put("wallpaperGray", s.wallpaperGray)
             .put("wallpaperDim", s.wallpaperDim.toDouble())
             .put("iconPack", s.iconPack ?: "")
+        s.city?.let {
+            o.put("city", JSONObject().put("name", it.name).put("detail", it.detail).put("lat", it.lat).put("lon", it.lon))
+        }
         prefs.edit().putString(KEY_SETTINGS, o.toString()).apply()
     }
 

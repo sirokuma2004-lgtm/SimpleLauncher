@@ -27,8 +27,18 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -123,6 +133,8 @@ fun SettingsPanel(
                 }
             }
 
+            WeatherSection(settings.city) { city -> update { it.copy(city = city) } }
+
             Section("icon pack") {
                 Option("none", settings.iconPack == null) { update { it.copy(iconPack = null) } }
                 packs.forEach { p ->
@@ -160,4 +172,56 @@ private fun Option(text: String, selected: Boolean, onClick: () -> Unit) {
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
     )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WeatherSection(current: City?, onSelect: (City) -> Unit) {
+    var query by remember { mutableStateOf("") }
+    var results by remember { mutableStateOf<List<City>>(emptyList()) }
+    var searching by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    fun search() {
+        if (query.isBlank()) return
+        searching = true
+        scope.launch {
+            results = withContext(Dispatchers.IO) { WeatherApi.searchCity(query) }
+            searching = false
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Label("weather · ${current?.let { "${it.name}（${it.detail}）" } ?: "未設定"}")
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .background(Bg, RoundedCornerShape(50))
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BasicTextField(
+                value = query,
+                onValueChange = { query = it },
+                singleLine = true,
+                textStyle = TextStyle(color = Fg, fontSize = 14.sp, fontFamily = Mono),
+                cursorBrush = SolidColor(Accent),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { search() }),
+                modifier = Modifier.weight(1f),
+                decorationBox = { inner ->
+                    Box {
+                        if (query.isEmpty()) Text("都市名（例：横浜）", color = Dim, fontSize = 14.sp)
+                        inner()
+                    }
+                },
+            )
+            Option(if (searching) "…" else "search", false) { search() }
+        }
+        if (results.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                results.forEach { c ->
+                    Option("${c.name} · ${c.detail}", c == current) { onSelect(c); results = emptyList(); query = "" }
+                }
+            }
+        }
+    }
 }
