@@ -40,9 +40,14 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 val Accent = Color(0xFFE5243B)
-val Card = Color(0xFF141414)
-val Fg = Color(0xFFF2F2F2)
-val Dim = Color(0x66F2F2F2)
+/* 色はすべて現在のテーマから取る。テーマを切り替えると、読んでいる部品が描き直される。 */
+val Bg: Color get() = Theme.palette.bg
+val Fg: Color get() = Theme.palette.fg
+val Dim: Color get() = Theme.palette.fg.copy(alpha = 0.4f)
+val Card: Color get() = Theme.palette.card
+val Raised: Color get() = Theme.palette.raised
+/** 薄いドットや線に使う、背景と反対の色。透明度を付けて使う。 */
+val Ink: Color get() = Theme.palette.ink
 val Mono = FontFamily.Monospace
 
 @Composable
@@ -119,7 +124,7 @@ fun DialCard(value: String, label: String, pct: Int, modifier: Modifier = Modifi
                 val a = Math.toRadians(-90.0 + i * 360.0 / n)
                 val pos = Offset(c.x + r * cos(a).toFloat(), c.y + r * sin(a).toFloat())
                 val col = when {
-                    i >= lit -> Color.White.copy(alpha = 0.12f)
+                    i >= lit -> Ink.copy(alpha = 0.12f)
                     accent && i == lit - 1 -> Accent
                     else -> Fg
                 }
@@ -150,7 +155,7 @@ fun DateCard(cal: Calendar, modifier: Modifier = Modifier) {
             for (d in 1..7) {
                 Box(
                     Modifier.size(4.dp).background(
-                        if (d == dow) Accent else Color.White.copy(alpha = 0.25f), CircleShape,
+                        if (d == dow) Accent else Ink.copy(alpha = 0.25f), CircleShape,
                     )
                 )
             }
@@ -208,7 +213,7 @@ private fun DotGraph(values: List<Int>, modifier: Modifier) {
                 val col = when {
                     on && i == cols - 1 -> Accent
                     on -> Fg
-                    else -> Color.White.copy(alpha = 0.08f)
+                    else -> Ink.copy(alpha = 0.08f)
                 }
                 drawCircle(col, r, Offset(i * px + px / 2, size.height - (j * py + py / 2)))
             }

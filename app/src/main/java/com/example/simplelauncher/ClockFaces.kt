@@ -161,7 +161,7 @@ private fun DrawScope.drawDigit(bits: Int, left: Float, w: Float, h: Float, t: F
     val half = h / 2
     val vLen = half - t - 2 * g
     fun seg(bit: Int, x: Float, y: Float, sw: Float, sh: Float) = drawRoundRect(
-        color = if ((bits shr bit) and 1 == 1) Fg else Color.White.copy(alpha = 0.07f),
+        color = if ((bits shr bit) and 1 == 1) Fg else Ink.copy(alpha = 0.07f),
         topLeft = Offset(x, y), size = Size(sw, sh), cornerRadius = CornerRadius(t / 2),
     )
     val hLen = w - 2 * t - 2 * g
@@ -186,7 +186,7 @@ private fun RingClock(now: Calendar, modifier: Modifier) {
             Offset(c.x + rr * cos(Math.toRadians(deg - 90)).toFloat(), c.y + rr * sin(Math.toRadians(deg - 90)).toFloat())
         for (i in 0 until 60) {
             val big = i % 5 == 0
-            drawCircle(Color.White.copy(alpha = if (big) 0.6f else 0.15f), if (big) dot * 1.2f else dot * 0.7f, at(i * 6.0, r))
+            drawCircle(Ink.copy(alpha = if (big) 0.6f else 0.15f), if (big) dot * 1.2f else dot * 0.7f, at(i * 6.0, r))
         }
         val m = now.get(Calendar.MINUTE)
         val hDeg = (now.get(Calendar.HOUR) + m / 60.0) * 30
@@ -214,7 +214,7 @@ private fun BinaryClock(now: Calendar, modifier: Modifier) {
                 val color = when {
                     on && i == 3 && bit == 0 -> Accent
                     on -> Fg
-                    else -> Color.White.copy(alpha = 0.1f)
+                    else -> Ink.copy(alpha = 0.1f)
                 }
                 drawCircle(color, r, Offset(col * p + p / 2, (3 - bit) * p + p / 2))
             }

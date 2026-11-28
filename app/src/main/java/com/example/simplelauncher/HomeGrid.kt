@@ -71,7 +71,7 @@ private fun GridDots(rows: Int, cell: Dp) {
     Canvas(Modifier.fillMaxSize()) {
         val c = cell.toPx()
         for (y in 0..rows) for (x in 0..GRID_COLS) {
-            drawCircle(Color.White.copy(alpha = 0.25f), 1.5.dp.toPx(), Offset(x * c, y * c))
+            drawCircle(Ink.copy(alpha = 0.25f), 1.5.dp.toPx(), Offset(x * c, y * c))
         }
     }
 }
@@ -119,8 +119,8 @@ private fun WidgetFrame(
         Box(
             Modifier
                 .matchParentSize()
-                .background(Color.Black.copy(alpha = if (moving) 0.5f else 0.25f), RoundedCornerShape(16.dp))
-                .border(1.dp, if (moving) Accent else Color.White.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+                .background(Bg.copy(alpha = if (moving) 0.5f else 0.25f), RoundedCornerShape(16.dp))
+                .border(1.dp, if (moving) Accent else Ink.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
                 .pointerInput(w.id, locked) {
                     if (locked) return@pointerInput
                     detectDragGestures(
@@ -153,7 +153,7 @@ private fun WidgetFrame(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(8.dp)
-                .background(Color.Black, RoundedCornerShape(50))
+                .background(Bg, RoundedCornerShape(50))
                 .padding(horizontal = 8.dp, vertical = 4.dp),
         )
 

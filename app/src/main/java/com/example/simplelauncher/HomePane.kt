@@ -84,6 +84,7 @@ fun HomePane(
     actions: LauncherActions,
     onRename: (AppEntry) -> Unit,
     onOpenDrawer: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -154,6 +155,7 @@ fun HomePane(
                     }
                 },
                 onDockMode = actions.setDockMode,
+                onSettings = onOpenSettings,
                 onDone = { editing = false },
             )
         }
@@ -310,7 +312,7 @@ private fun PageDots(count: Int, current: Int, onSelect: (Int) -> Unit) {
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onSelect(i) }
                     .padding(horizontal = 5.dp, vertical = 6.dp)
                     .size(if (i == current) 6.dp else 5.dp)
-                    .background(if (i == current) Accent else Color.White.copy(alpha = 0.3f), CircleShape)
+                    .background(if (i == current) Accent else Ink.copy(alpha = 0.3f), CircleShape)
             )
         }
     }
@@ -336,7 +338,7 @@ private fun Dock(data: LauncherData, repo: AppRepository, actions: LauncherActio
         slots.forEach { app ->
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 if (app == null) {
-                    Box(Modifier.size(4.dp).background(Color.White.copy(alpha = 0.2f), CircleShape))
+                    Box(Modifier.size(4.dp).background(Ink.copy(alpha = 0.2f), CircleShape))
                 } else {
                     DockItem(app, data.labelOf(app), data.dockMode, repo, actions, onRename)
                 }
@@ -401,6 +403,7 @@ private fun EditBar(
     onAddPage: () -> Unit,
     onRemovePage: () -> Unit,
     onDockMode: (DockMode) -> Unit,
+    onSettings: () -> Unit,
     onDone: () -> Unit,
 ) {
     var widgetMenu by remember { mutableStateOf(false) }
@@ -411,6 +414,8 @@ private fun EditBar(
             Spacer(Modifier.width(8.dp))
             Label("edit · page ${pageIndex + 1}/$pageCount", color = Fg)
             Spacer(Modifier.weight(1f))
+            Chip("settings", onClick = onSettings)
+            Spacer(Modifier.width(6.dp))
             Chip("done", filled = true, onClick = onDone)
         }
         Spacer(Modifier.height(8.dp))
@@ -451,11 +456,11 @@ private fun EditBar(
 private fun Chip(text: String, filled: Boolean = false, onClick: () -> Unit) {
     Text(
         text.uppercase(Locale.ROOT),
-        color = if (filled) Color.Black else Fg,
+        color = if (filled) Bg else Fg,
         fontFamily = Mono, fontSize = 10.sp, letterSpacing = 1.sp,
         modifier = Modifier
             .background(if (filled) Fg else Card, RoundedCornerShape(50))
-            .border(1.dp, if (filled) Fg else Color.White.copy(alpha = 0.15f), RoundedCornerShape(50))
+            .border(1.dp, if (filled) Fg else Ink.copy(alpha = 0.15f), RoundedCornerShape(50))
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 7.dp),
     )

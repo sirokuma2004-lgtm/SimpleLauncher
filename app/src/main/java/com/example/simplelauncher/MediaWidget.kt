@@ -234,7 +234,7 @@ fun MusicCard(modifier: Modifier = Modifier) {
             }
 
             now == null -> Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(6.dp).background(Color.White.copy(alpha = 0.25f), CircleShape))
+                Box(Modifier.size(6.dp).background(Ink.copy(alpha = 0.25f), CircleShape))
                 Spacer(Modifier.width(8.dp))
                 Label("nothing playing")
             }
@@ -272,7 +272,7 @@ private fun NowPlayingRow(now: NowPlaying, onOpen: () -> Unit) {
                 .fillMaxHeight()
                 .aspectRatio(1f)
                 .clip(RoundedCornerShape(12.dp))
-                .background(Color(0xFF222222))
+                .background(Raised)
                 .clickable(onClick = onOpen),
             contentAlignment = Alignment.Center,
         ) {
@@ -324,7 +324,7 @@ private fun DotProgress(fraction: Float, modifier: Modifier) {
         val lit = (fraction.coerceIn(0f, 1f) * n).toInt()
         for (i in 0 until n) {
             drawCircle(
-                if (i < lit) Fg else Color.White.copy(alpha = 0.15f),
+                if (i < lit) Fg else Ink.copy(alpha = 0.15f),
                 radius = minOf(step, size.height) * 0.3f,
                 center = Offset(i * step + step / 2, size.height / 2),
             )

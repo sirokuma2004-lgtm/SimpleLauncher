@@ -12,6 +12,9 @@ import android.graphics.Paint
 import android.net.Uri
 import android.os.Process
 import android.provider.Settings
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
@@ -47,6 +50,20 @@ class AppRepository(private val context: Context) {
     }
 
     private val icons = ConcurrentHashMap<String, ImageBitmap>()
+    @Volatile private var iconPack: IconPack? = null
+
+    /** アイコンの作り直しが起きるたびに増える。画面側はこれを見て読み直す。 */
+    var iconVersion by mutableStateOf(0)
+        private set
+
+    /** アイコンパックを切り替える。重いので IO スレッドから呼ぶこと。 */
+    fun setIconPack(packageName: String?) {
+        if (packageName == iconPack?.packageName) return
+        iconPack = packageName?.let { runCatching { IconPack(context, it) }.getOrNull() }
+        icons.clear()
+    }
+
+    fun bumpIconVersion() { iconVersion++ }
 
     fun cachedIcon(app: AppEntry): ImageBitmap? = icons[app.key]
 
@@ -55,9 +72,9 @@ class AppRepository(private val context: Context) {
      * 白黒への変換は読み込み時に一度だけ済ませ、描画のたびに色を計算しない。
      */
     fun loadIcon(app: AppEntry): ImageBitmap? = icons[app.key] ?: runCatching {
-        val src = context.packageManager
-            .getActivityIcon(ComponentName(app.packageName, app.activityName))
-            .toBitmap(ICON_PX, ICON_PX)
+        val component = ComponentName(app.packageName, app.activityName)
+        val drawable = iconPack?.iconFor(component) ?: context.packageManager.getActivityIcon(component)
+        val src = drawable.toBitmap(ICON_PX, ICON_PX)
         val gray = Bitmap.createBitmap(ICON_PX, ICON_PX, Bitmap.Config.ARGB_8888)
         val paint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
             colorFilter = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) })

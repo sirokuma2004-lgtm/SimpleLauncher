@@ -163,6 +163,31 @@ class HomeStore(context: Context) {
         prefs.edit().putString(KEY_DOCK_MODE, mode.name).apply()
     }
 
+    /* ---- 見た目の設定 ---- */
+
+    fun loadSettings(): LauncherSettings = runCatching {
+        val o = JSONObject(prefs.getString(KEY_SETTINGS, null) ?: return LauncherSettings())
+        LauncherSettings(
+            theme = ThemeMode.valueOf(o.optString("theme", ThemeMode.DARK.name)),
+            textScale = o.optDouble("textScale", 1.0).toFloat(),
+            wallpaper = WallpaperMode.valueOf(o.optString("wallpaper", WallpaperMode.DOTS.name)),
+            wallpaperGray = o.optBoolean("wallpaperGray", true),
+            wallpaperDim = o.optDouble("wallpaperDim", 0.35).toFloat(),
+            iconPack = o.optString("iconPack").takeIf { it.isNotEmpty() },
+        )
+    }.getOrDefault(LauncherSettings())
+
+    fun saveSettings(s: LauncherSettings) {
+        val o = JSONObject()
+            .put("theme", s.theme.name)
+            .put("textScale", s.textScale.toDouble())
+            .put("wallpaper", s.wallpaper.name)
+            .put("wallpaperGray", s.wallpaperGray)
+            .put("wallpaperDim", s.wallpaperDim.toDouble())
+            .put("iconPack", s.iconPack ?: "")
+        prefs.edit().putString(KEY_SETTINGS, o.toString()).apply()
+    }
+
     /* ---- 隠したアプリ ---- */
 
     fun loadHidden(): Set<String> =
@@ -212,5 +237,6 @@ class HomeStore(context: Context) {
         const val KEY_DOCK_MODE = "dock_mode"
         const val KEY_LABELS = "labels"
         const val KEY_HIDDEN = "hidden"
+        const val KEY_SETTINGS = "settings"
     }
 }

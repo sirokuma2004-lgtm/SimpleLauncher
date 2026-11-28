@@ -6,9 +6,18 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Density
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -25,6 +34,22 @@ class MainActivity : ComponentActivity() {
     private val dockMode = mutableStateOf(DockMode.ICON)
     private val labels = mutableStateOf<Map<String, String>>(emptyMap())
     private val hidden = mutableStateOf<Set<String>>(emptySet())
+    private val settings = mutableStateOf(LauncherSettings())
+    private val wallpaperVersion = mutableStateOf(0)
+
+    /** 写真の壁紙を選ぶ。写真の選択画面を使うので、権限は要らない。 */
+    private val wallpaperPicker = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        lifecycleScope.launch {
+            val ok = withContext(Dispatchers.IO) { Wallpaper.importPhoto(this@MainActivity, uri) }
+            if (ok) {
+                wallpaperVersion.value++
+                updateSettings { it.copy(wallpaper = WallpaperMode.PHOTO) }
+            } else {
+                toast("画像を読み込めませんでした")
+            }
+        }
+    }
 
     /** ホームボタンが押されるたびに増える。一覧や編集モードを閉じる合図に使う。 */
     private val homePressed = mutableStateOf(0)
@@ -42,6 +67,10 @@ class MainActivity : ComponentActivity() {
                 hidden.value = next
                 store.saveHidden(next)
             },
+            updateSettings = ::updateSettings,
+            pickWallpaper = {
+                wallpaperPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            },
         )
     }
 
@@ -55,16 +84,36 @@ class MainActivity : ComponentActivity() {
         dockMode.value = store.loadDockMode()
         labels.value = store.loadLabels()
         hidden.value = store.loadHidden()
+        settings.value = store.loadSettings()
+        Theme.palette = paletteOf(settings.value)
 
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(primary = Accent, surface = Card)) {
+            val s = settings.value
+            val light = s.theme == ThemeMode.LIGHT
+            val view = LocalView.current
+            SideEffect {
+                // ライトのときはステータスバーの文字を黒に
+                WindowCompat.getInsetsController(window, view).apply {
+                    isAppearanceLightStatusBars = light
+                    isAppearanceLightNavigationBars = light
+                }
+            }
+            val base = LocalDensity.current
+            val scheme = if (light) lightColorScheme(primary = Accent, surface = Card)
+            else darkColorScheme(primary = Accent, surface = Card)
+            CompositionLocalProvider(LocalDensity provides Density(base.density, base.fontScale * s.textScale)) {
+            MaterialTheme(colorScheme = scheme) {
                 LauncherScreen(
-                    data = LauncherData(apps.value, favorites.value, dock.value, dockMode.value, labels.value, hidden.value),
+                    data = LauncherData(
+                        apps.value, favorites.value, dock.value, dockMode.value, labels.value, hidden.value,
+                        s, wallpaperVersion.value,
+                    ),
                     homePressed = homePressed.value,
                     repo = repo,
                     store = store,
                     actions = actions,
                 )
+            }
             }
         }
     }
@@ -72,10 +121,32 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         lifecycleScope.launch {
-            val list = withContext(Dispatchers.IO) { repo.loadApps() }
+            val list = withContext(Dispatchers.IO) {
+                repo.setIconPack(settings.value.iconPack)
+                repo.loadApps()
+            }
             apps.value = list
             // スクロール中にアイコンを作らずに済むよう、先に用意しておく
             withContext(Dispatchers.IO) { repo.preloadIcons(list) }
+        }
+    }
+
+    private fun paletteOf(s: LauncherSettings) = if (s.theme == ThemeMode.LIGHT) LightPalette else DarkPalette
+
+    private fun updateSettings(f: (LauncherSettings) -> LauncherSettings) {
+        val old = settings.value
+        val next = f(old)
+        settings.value = next
+        store.saveSettings(next)
+        Theme.palette = paletteOf(next)
+        if (next.iconPack != old.iconPack) {
+            lifecycleScope.launch {
+                withContext(Dispatchers.IO) {
+                    repo.setIconPack(next.iconPack)
+                    repo.preloadIcons(apps.value)
+                }
+                repo.bumpIconVersion()
+            }
         }
     }
 

@@ -40,7 +40,7 @@ fun DotText(
     text: String,
     pitch: Dp,
     modifier: Modifier = Modifier,
-    color: Color = Color.White,
+    color: Color = Fg,
     dimColon: Boolean = false,
 ) {
     val glyphs = text.map { it to glyph(it) }
@@ -83,9 +83,9 @@ fun HalftoneBackground(modifier: Modifier = Modifier, pitch: Dp = 12.dp) {
                 val d = (Offset(x, y) - center).getDistance()
                 if (d < radius) {
                     val t = 1f - d / radius
-                    drawCircle(Color.White.copy(alpha = 0.10f + 0.10f * t), p * (0.12f + 0.25f * t), Offset(x, y))
+                    drawCircle(Ink.copy(alpha = 0.10f + 0.10f * t), p * (0.12f + 0.25f * t), Offset(x, y))
                 } else {
-                    drawCircle(Color.White.copy(alpha = 0.05f), p * 0.08f, Offset(x, y))
+                    drawCircle(Ink.copy(alpha = 0.05f), p * 0.08f, Offset(x, y))
                 }
                 x += p
             }

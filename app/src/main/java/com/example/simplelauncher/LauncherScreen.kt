@@ -81,11 +81,13 @@ fun LauncherScreen(
 ) {
     var drawerOpen by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<AppEntry?>(null) }
-    LaunchedEffect(homePressed) { drawerOpen = false }
+    var settingsOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(homePressed) { drawerOpen = false; settingsOpen = false }
     BackHandler(enabled = drawerOpen) { drawerOpen = false }
+    BackHandler(enabled = settingsOpen) { settingsOpen = false }
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
-        HalftoneBackground(Modifier.fillMaxSize())
+    Box(Modifier.fillMaxSize()) {
+        WallpaperLayer(data.settings, data.wallpaperVersion)
         HomePane(
             data = data,
             homePressed = homePressed,
@@ -94,6 +96,7 @@ fun LauncherScreen(
             actions = actions,
             onRename = { renaming = it },
             onOpenDrawer = { drawerOpen = true },
+            onOpenSettings = { settingsOpen = true },
         )
         AnimatedVisibility(
             visible = drawerOpen,
@@ -111,6 +114,10 @@ fun LauncherScreen(
         }
     }
 
+    if (settingsOpen) {
+        SettingsPanel(data.settings, actions, onClose = { settingsOpen = false })
+    }
+
     renaming?.let { app ->
         RenameDialog(
             app = app,
@@ -126,7 +133,7 @@ fun LauncherScreen(
 /** 白黒アイコンを非同期で読み込む。読み込み済みなら即座に返す。 */
 @Composable
 fun rememberIcon(repo: AppRepository, app: AppEntry): ImageBitmap? {
-    val icon by produceState(repo.cachedIcon(app), app.key) {
+    val icon by produceState(repo.cachedIcon(app), app.key, repo.iconVersion) {
         if (value == null) value = withContext(Dispatchers.IO) { repo.loadIcon(app) }
     }
     return icon
@@ -135,7 +142,7 @@ fun rememberIcon(repo: AppRepository, app: AppEntry): ImageBitmap? {
 @Composable
 fun AppIcon(repo: AppRepository, app: AppEntry, size: Dp) {
     Box(
-        Modifier.size(size).background(Color(0xFF222222), CircleShape),
+        Modifier.size(size).background(Raised, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         rememberIcon(repo, app)?.let {
@@ -228,7 +235,7 @@ private fun AppDrawer(
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.75f))
+            .background(Bg.copy(alpha = 0.75f))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onClose() }
             .systemBarsPadding()
             .imePadding()
@@ -246,7 +253,7 @@ private fun AppDrawer(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .background(Color.Black, RoundedCornerShape(50))
+                    .background(Bg, RoundedCornerShape(50))
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -272,7 +279,7 @@ private fun AppDrawer(
                 )
                 Text(
                     "APPS ${filtered.size}",
-                    color = Color.Black, fontFamily = Mono, fontSize = 9.sp,
+                    color = Bg, fontFamily = Mono, fontSize = 9.sp,
                     modifier = Modifier.background(Fg, RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 3.dp),
                 )
             }

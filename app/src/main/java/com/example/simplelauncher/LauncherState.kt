@@ -8,6 +8,9 @@ data class LauncherData(
     val dockMode: DockMode,
     val labels: Map<String, String>,
     val hidden: Set<String>,
+    val settings: LauncherSettings,
+    /** 写真の壁紙を選び直すたびに増える */
+    val wallpaperVersion: Int,
 ) {
     val byKey: Map<String, AppEntry> = apps.associateBy { it.key }
 
@@ -27,4 +30,6 @@ class LauncherActions(
     val rename: (AppEntry, String) -> Unit,
     val setDockMode: (DockMode) -> Unit,
     val toggleHidden: (AppEntry) -> Unit,
+    val updateSettings: ((LauncherSettings) -> LauncherSettings) -> Unit,
+    val pickWallpaper: () -> Unit,
 )
